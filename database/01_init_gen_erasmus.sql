@@ -762,4 +762,102 @@ BEGIN
     COMMIT;
 END//
 
+-- 3.3 Remplacement transactionnel d'un document (RG5, RG13)
+CREATE PROCEDURE sp_remplacer_document (
+    IN p_id_ancien_doc    INT,
+    IN p_nouveau_chemin   VARCHAR(255)
+)
+BEGIN
+    DECLARE v_id_candidature INT;
+    DECLARE v_type_document  VARCHAR(50);
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    -- Verrouillage du document remplacé et récupération de son contexte
+    SELECT id_candidature, type_document
+      INTO v_id_candidature, v_type_document
+      FROM DOCUMENT
+     WHERE id_document = p_id_ancien_doc
+       FOR UPDATE;
+
+    -- L'ancien document ne doit plus être considéré comme actif
+    UPDATE DOCUMENT
+       SET statut_verification = 'REMPLACE'
+     WHERE id_document = p_id_ancien_doc;
+
+    -- Nouveau document déposé avec le même type et la même candidature
+    INSERT INTO DOCUMENT (
+        type_document,
+        chemin,
+        date_depot_document,
+        statut_verification,
+        id_candidature
+    ) VALUES (
+        v_type_document,
+        p_nouveau_chemin,
+        CURRENT_DATE,
+        'EN_ATTENTE',
+        v_id_candidature
+    );
+
+    COMMIT;
+END//
+
 DELIMITER ;
+
+-- ============================================================================
+-- 4. VUE D'ANALYSE DES OFFRES DE MOBILITÉ
+-- ============================================================================
+
+CREATE OR REPLACE VIEW v_statistiques_offres AS
+SELECT
+    o.id_offre,
+    o.titre,
+    o.description,
+    o.domaine,
+    o.date_debut,
+    o.date_fin,
+    o.date_limite,
+    o.places AS capacite_totale,
+    o.id_etablissement_accueil,
+    e.nom_etablissement AS etablissement_accueil,
+    e.ville,
+    e.pays,
+    COUNT(DISTINCT CASE
+        WHEN c.statut_candidature = 'ACCEPTEE'
+         AND (m.statut_mobilite IS NULL OR m.statut_mobilite <> 'ANNULEE')
+        THEN c.id_candidature
+    END) AS places_occupees,
+    o.places - COUNT(DISTINCT CASE
+        WHEN c.statut_candidature = 'ACCEPTEE'
+         AND (m.statut_mobilite IS NULL OR m.statut_mobilite <> 'ANNULEE')
+        THEN c.id_candidature
+    END) AS places_restantes,
+    COUNT(DISTINCT c.id_candidature) AS total_candidatures
+FROM OFFRE_MOBILITE o
+JOIN ETABLISSEMENT_PARTENAIRE ep
+    ON ep.id_etablissement = o.id_etablissement_accueil
+JOIN ETABLISSEMENT e
+    ON e.id_etablissement = ep.id_etablissement
+LEFT JOIN CANDIDATURE c
+    ON c.id_offre = o.id_offre
+LEFT JOIN MOBILITE m
+    ON m.id_candidature = c.id_candidature
+GROUP BY
+    o.id_offre,
+    o.titre,
+    o.description,
+    o.domaine,
+    o.date_debut,
+    o.date_fin,
+    o.date_limite,
+    o.places,
+    o.id_etablissement_accueil,
+    e.nom_etablissement,
+    e.ville,
+    e.pays;
