@@ -1,0 +1,15 @@
+# Secrets et environnement
+.env
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Documents des étudiants (on garde seulement le dossier)
+secure_uploads/*
+!secure_uploads/.gitkeep
+
+# Streamlit
+.streamlit/secrets.toml
