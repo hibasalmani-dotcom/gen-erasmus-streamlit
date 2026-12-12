@@ -36,6 +36,10 @@ services:
       DB_USER: ${DB_USER:-erasmus_user}
       DB_PASSWORD: ${DB_PASSWORD:-erasmus_pass_2026}
       UPLOAD_DIR: /app/secure_uploads
+      # Couleurs des widgets natifs (cases, curseurs, sélecteurs de date) alignées sur la charte saphir
+      STREAMLIT_THEME_PRIMARY_COLOR: "#254BCF"
+      STREAMLIT_THEME_BACKGROUND_COLOR: "#F5F7FC"
+      STREAMLIT_THEME_TEXT_COLOR: "#011245"
     volumes:
       - ./app:/app/app
       - ./secure_uploads:/app/secure_uploads
