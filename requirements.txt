@@ -3,3 +3,4 @@ mysql-connector-python
 bcrypt
 pandas
 python-dotenv
+reportlab>=4.0,<5

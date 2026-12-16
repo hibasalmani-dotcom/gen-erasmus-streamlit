@@ -1,0 +1,9 @@
+# Contexte de construction de l'image : ni secrets, ni pièces d'étudiants, ni fichiers locaux
+.env
+.git
+venv/
+.venv/
+**/__pycache__/
+**/*.pyc
+secure_uploads/
+.streamlit/secrets.toml

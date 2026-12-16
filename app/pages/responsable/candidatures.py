@@ -4,12 +4,12 @@ Prendre en charge, vérifier les pièces PDF, rendre la décision finale.
 Périmètre : OFFRE_MOBILITE.id_etablissement_accueil = user['id_etablissement'] (RG11).
 """
 import html
-from pathlib import Path
 
 import streamlit as st
 
 from auth import require_role
 from db import fetch_all, fetch_one, execute_query, call_procedure
+from telechargements import preparer_telechargement
 
 user = require_role("RESPONSABLE")  # RG18, en première ligne
 e = html.escape
@@ -21,10 +21,6 @@ if user.get("id_etablissement") is None:
 
 id_etablissement = user["id_etablissement"]
 id_responsable = user["id_utilisateur"]
-
-# dossier sécurisé des pièces (secure_uploads/ à la racine du projet)
-racine_projet = Path(__file__).resolve().parents[3]
-dossier_securise = (racine_projet / "secure_uploads").resolve()
 
 
 # ---------------------------------------------------------------- affichage (charte du blueprint)
@@ -242,18 +238,15 @@ else:
                           f'<div class="ge-fichier__nom">{e(d["type_document"])}</div>'
                           f'<div class="ge-fichier__meta">déposée le {e(fr(d["date_depot_document"]))}, {e(d["chemin"])}</div></div></div>')
             col_badge.html(badge(*STATUT_PIECE[d["statut_verification"]]))
-            try:  # téléchargement sécurisé : le chemin doit rester dans secure_uploads/
-                chemin = Path(d["chemin"])
-                if chemin.is_absolute():
-                    raise ValueError("Chemin absolu interdit.")
-                complet = (racine_projet / chemin).resolve()
-                complet.relative_to(dossier_securise)
-                if not complet.is_file():
-                    raise FileNotFoundError()
-                col_pdf.download_button("PDF", data=complet.read_bytes(), file_name=complet.name,
+            # téléchargement sécurisé (app/telechargements.py) : droits relus en base (RG11),
+            # chemin confiné à secure_uploads/ (ou UPLOAD_DIR), fichier PDF vérifié
+            fichier = preparer_telechargement(user, id_doc)
+            if fichier:
+                contenu_pdf, nom_pdf = fichier
+                col_pdf.download_button("PDF", data=contenu_pdf, file_name=nom_pdf,
                                         mime="application/pdf", icon=":material/download:", width="stretch",
                                         key=f"download_{id_doc}")
-            except (ValueError, FileNotFoundError, OSError):
+            else:
                 col_pdf.caption("Document indisponible")
             if d["statut_verification"] == "EN_ATTENTE" and statut == "EN_COURS":
                 b1, b2 = col_act.columns(2)

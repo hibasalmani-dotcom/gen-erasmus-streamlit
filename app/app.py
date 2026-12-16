@@ -97,6 +97,10 @@ div[role="dialog"] h2 { font-family: var(--ge-titre); font-weight: 600; font-siz
 [data-testid="stMetricDelta"] { font-size: .8rem; color: var(--ge-texte-3); background: none; padding: 0; }
 [data-testid="stMetricLabel"] [data-testid="stIconMaterial"] { color: var(--ge-royal); }
 [data-testid="stDataFrame"] { border: 1px solid var(--ge-filet); border-radius: var(--ge-r); overflow: hidden; background: var(--ge-blanc); }
+/* La barre d'outils native du tableau (bouton « Download as CSV ») est placée au-dessus de la grille :
+   sans cette règle, le overflow: hidden ci-dessus la rognait et le téléchargement était inaccessible.
+   position: static la rattache au conteneur parent ; rendu au repos identique au pixel près. */
+[data-testid="stDataFrame"] { position: static; }
 
 /* ---------- 2. Barre latérale ---------- */
 [data-testid="stSidebar"] { background: var(--ge-saphir); border-right: none; }
