@@ -3,11 +3,11 @@
 import html
 import uuid
 from datetime import date, datetime
-from pathlib import Path
 
 import streamlit as st
 
 from db import fetch_all, fetch_one, execute_query
+from telechargements import DOSSIER_UPLOADS, chemin_physique, preparer_telechargement
 
 e = html.escape
 
@@ -292,8 +292,7 @@ MOD_AUTEUR = next((n for n in _noms_m if n != MOD_HISTO and n.lower().startswith
 # Types de pièces : liste non close dans le plan, à valider en équipe (clé = valeur stockée en base).
 TYPES_PIECE = {"CV": "CV", "LETTRE": "Lettre de motivation", "RELEVE": "Relevé de notes"}
 
-RACINE = Path(__file__).resolve().parents[3]       # /app dans le conteneur
-DOSSIER_PDF = RACINE / "secure_uploads"
+DOSSIER_PDF = DOSSIER_UPLOADS                       # secure_uploads/ ou UPLOAD_DIR (Docker), comme les téléchargements
 TAILLE_MAX = 10 * 1024 * 1024
 
 STATUT_CANDIDATURE = {"EN_ATTENTE": ("En attente", "neutre"), "EN_COURS": ("En cours d'examen", "info"),
@@ -407,7 +406,9 @@ def enregistrer_pdf(fichier, id_cand):
 
 def supprimer_fichier(chemin):
     try:
-        (RACINE / chemin).unlink(missing_ok=True)
+        cible = chemin_physique(chemin)
+        if cible is not None:
+            cible.unlink(missing_ok=True)
     except OSError:
         pass
 
@@ -532,6 +533,13 @@ with t_pieces:
                     f'<div class="ge-fichier__meta">déposée le {fmt(pick(d, COLS_DATE_DOC))} · '
                     f'secure_uploads/cand_{choix}/</div></div>'
                     f'<div style="margin-left:auto">{badge(txt, ton)}</div></div>')
+            fichier = preparer_telechargement(user, d[PK_DOCUMENT])
+            if fichier:
+                contenu_pdf, nom_pdf = fichier
+                st.download_button("Télécharger", data=contenu_pdf, file_name=nom_pdf,
+                                   mime="application/pdf", icon=":material/download:",
+                                   key=f"dl_etu_{d[PK_DOCUMENT]}")
+                     
 
         if decide:
             note("RG13 : Ajout de document impossible après décision finale.", "lock")

@@ -10,6 +10,12 @@ __pycache__/
 # Documents des étudiants (on garde seulement le dossier)
 secure_uploads/*
 !secure_uploads/.gitkeep
+# Pièces de démonstration citées par database/02_donnees_et_tests.sql (sans donnée réelle)
+!secure_uploads/cand1_sara_cv.pdf
+!secure_uploads/cand1_sara_lm.pdf
+!secure_uploads/cand2_youssef_cv.pdf
+!secure_uploads/cand2_youssef_lm.pdf
+!secure_uploads/cand3_aya_releve.pdf
 
 # Streamlit
 .streamlit/secrets.toml
